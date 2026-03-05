@@ -1,0 +1,271 @@
+======================================================================
+         PLANT GROWTH PREDICTION - TRAINING DOCUMENTATION
+======================================================================
+Date: March 5, 2026
+======================================================================
+
+1. DATASET INFORMATION
+======================================================================
+
+File: DAILY_AVERAGED_SENSOR_DATA_FINAL.csv
+Samples: 132 records
+Date Range: February 6-19, 2026 (14 days)
+Plant Systems: DWC (Deep Water Culture), Aeroponics
+Plants per System: 6 plants each
+
+Columns:
+- date, day, plant_system, plant no.
+- Sensor data: ave_ph, ave_do, ave_tds, ave_temp, ave_humidity
+- Plant metrics: height, lenght, weight, leaves, branches
+
+
+2. DATA PREPROCESSING
+======================================================================
+
+a) Data Cleaning:
+   - Removed trailing whitespace from numeric columns
+   - Converted string numbers to numeric type
+   - Checked for missing values: None found
+
+b) Feature Engineering:
+   - Encoded plant_system: aero=0, dwc=1 (LabelEncoder)
+
+c) Features (X) - 8 input variables:
+   ['day', 'plant_system_encoded', 'ave_ph', 'ave_do', 
+    'ave_tds', 'ave_temp', 'ave_humidity', 'plant no.']
+
+d) Targets (y) - 5 output variables:
+   ['height', 'lenght', 'weight', 'leaves', 'branches']
+
+
+3. MODEL COMPARISON
+======================================================================
+
+Models Evaluated:
+- MLR (Multiple Linear Regression)
+- RF (Random Forest)
+- SVR (Support Vector Regression)
+
+Validation Method: 5-Fold Cross-Validation (KFold)
+- n_splits=5
+- shuffle=True
+- random_state=42
+
+Feature Scaling:
+- StandardScaler applied for SVR only
+- RF and MLR used unscaled features
+
+
+4. MODEL PARAMETERS
+======================================================================
+
+a) Multiple Linear Regression (MLR):
+   - Default sklearn parameters
+   - fit_intercept=True
+   - No regularization
+
+b) Random Forest (RF):
+   - n_estimators=100 (number of trees)
+   - random_state=42 (reproducibility)
+   - criterion='squared_error' (default)
+   - max_depth=None (nodes expanded until pure)
+   - min_samples_split=2 (default)
+   - min_samples_leaf=1 (default)
+   - max_features='sqrt' (default for regression)
+   - bootstrap=True (default)
+   - n_jobs=-1 (use all CPU cores)
+
+c) Support Vector Regression (SVR):
+   - kernel='rbf' (Radial Basis Function)
+   - C=1.0 (regularization parameter)
+   - epsilon=0.1 (epsilon-tube width)
+   - gamma='scale' (default)
+
+
+5. EVALUATION METRICS
+======================================================================
+
+Metrics Used:
+- R² (Coefficient of Determination): Higher is better (max 1.0)
+- MAE (Mean Absolute Error): Lower is better
+- RMSE (Root Mean Square Error): Lower is better
+
+
+6. RESULTS SUMMARY
+======================================================================
+
+OVERALL PERFORMANCE:
+----------------------------------------------------------------------
+Model          Avg R²      Avg MAE     Avg RMSE
+----------------------------------------------------------------------
+RF             0.7786      2.8464      4.0420      <-- BEST
+SVR            0.2858      8.4730      10.6183
+MLR            0.2405      7.6715      9.8063
+----------------------------------------------------------------------
+
+R² BY TARGET:
+----------------------------------------------------------------------
+Target          MLR         RF          SVR
+----------------------------------------------------------------------
+height          0.2247      0.9162      0.2960
+lenght          0.5829      0.9950      0.3923
+weight          0.4346      0.7212      0.4418
+leaves          0.1621      0.8220      0.0581
+branches       -0.2019      0.4385      0.2409
+----------------------------------------------------------------------
+
+MAE BY TARGET:
+----------------------------------------------------------------------
+Target          MLR         RF          SVR
+----------------------------------------------------------------------
+height          3.6053      0.8873      2.9067
+lenght          6.7566      0.6471      8.5477
+weight          2.0043      1.1894      1.9420
+leaves         21.5612      8.9105     25.2682
+branches        4.4298      2.5974      3.7004
+----------------------------------------------------------------------
+
+RMSE BY TARGET:
+----------------------------------------------------------------------
+Target          MLR         RF          SVR
+----------------------------------------------------------------------
+height          4.7018      1.7267      4.5664
+lenght          9.0514      1.0016     11.0433
+weight          2.4611      1.6704      2.4779
+leaves         27.5155     12.2167     30.2760
+branches        5.3015      3.5945      4.7278
+----------------------------------------------------------------------
+
+
+7. FEATURE IMPORTANCE (Random Forest)
+======================================================================
+
+AVERAGE IMPORTANCE ACROSS ALL TARGETS:
+----------------------------------------------------------------------
+Feature                    Importance    Visual
+----------------------------------------------------------------------
+plant no.                  0.3877        ████████████████████
+plant_system_encoded       0.2896        ███████████████
+day                        0.2170        ███████████
+ave_tds                    0.0426        ██
+ave_temp                   0.0313        ██
+ave_humidity               0.0204        █
+ave_do                     0.0066        
+ave_ph                     0.0047        
+----------------------------------------------------------------------
+
+IMPORTANCE BY TARGET:
+----------------------------------------------------------------------
+Feature              branches  height  leaves  lenght  weight
+----------------------------------------------------------------------
+plant no.            0.4358    0.3529  0.5134  0.3586  0.2779
+plant_system_encoded 0.1759    0.3324  0.1999  0.6221  0.1177
+day                  0.2698    0.1283  0.1792  0.0106  0.4972
+ave_tds              0.0429    0.0795  0.0427  0.0028  0.0449
+ave_temp             0.0205    0.0975  0.0213  0.0020  0.0154
+ave_humidity         0.0358    0.0043  0.0247  0.0020  0.0350
+ave_do               0.0083    0.0035  0.0138  0.0012  0.0064
+ave_ph               0.0109    0.0015  0.0050  0.0007  0.0055
+----------------------------------------------------------------------
+
+
+8. FINAL MODEL SELECTION
+======================================================================
+
+Selected Model: RANDOM FOREST
+
+Reasons:
+1. Highest R² (0.7786 vs 0.2858 for SVR, 0.2405 for MLR)
+2. Lowest MAE (2.85 vs 7.67 for MLR, 8.47 for SVR)
+3. Lowest RMSE (4.04 vs 9.81 for MLR, 10.62 for SVR)
+4. Excellent performance on length (R²=0.995) and height (R²=0.916)
+5. No feature scaling required (simpler deployment)
+6. Handles non-linear relationships well
+
+
+9. TRAINED MODEL FILES
+======================================================================
+
+Files Generated:
+- rf_model_height.joblib    (Height prediction model)
+- rf_model_lenght.joblib    (Length prediction model)
+- rf_model_weight.joblib    (Weight prediction model)
+- rf_model_leaves.joblib    (Leaves prediction model)
+- rf_model_branches.joblib  (Branches prediction model)
+- model_info.joblib         (Feature columns, encoder mapping)
+
+Model Info Contents:
+{
+  'feature_cols': ['day', 'plant_system_encoded', 'ave_ph', 'ave_do', 
+                   'ave_tds', 'ave_temp', 'ave_humidity', 'plant no.'],
+  'target_cols': ['height', 'lenght', 'weight', 'leaves', 'branches'],
+  'label_encoder_classes': ['aero', 'dwc'],
+  'label_encoder_mapping': {'aero': 0, 'dwc': 1}
+}
+
+
+10. DEPLOYMENT REQUIREMENTS (Raspberry Pi)
+======================================================================
+
+Required Files:
+- All 6 .joblib files (5 models + model_info)
+
+Python Dependencies:
+- numpy
+- scikit-learn
+- joblib
+
+Install Command:
+pip install numpy scikit-learn joblib
+
+Minimum Code for Prediction:
+----------------------------------------------------------------------
+import numpy as np
+import joblib
+
+# Load once at startup
+model_info = joblib.load('model_info.joblib')
+models = {t: joblib.load(f'rf_model_{t}.joblib') 
+          for t in model_info['target_cols']}
+le_map = model_info['label_encoder_mapping']
+
+# Prediction function
+def predict(day, plant_system, ph, do, tds, temp, humidity, plant_no):
+    X = np.array([[day, le_map[plant_system], ph, do, tds, 
+                   temp, humidity, plant_no]])
+    return {t: models[t].predict(X)[0] for t in models}
+
+# Example usage
+result = predict(7, 'aero', 6.0, 7.5, 700, 25.0, 60.0, 1)
+print(result)
+# Output: {'height': 21.85, 'lenght': 36.39, 'weight': 9.20, 
+#          'leaves': 98, 'branches': 8}
+----------------------------------------------------------------------
+
+
+11. NOTES & RECOMMENDATIONS
+======================================================================
+
+1. No hyperparameter tuning was performed (used defaults)
+   - Consider GridSearchCV for optimization if needed:
+     * n_estimators: [50, 100, 200]
+     * max_depth: [None, 10, 20, 30]
+     * min_samples_split: [2, 5, 10]
+
+2. Branches prediction is weakest (R²=0.44)
+   - May need additional features
+   - Higher variance in this target
+
+3. Environmental sensors (pH, DO, TDS, temp, humidity) have 
+   relatively low importance
+   - May be due to stable conditions in the experiment
+   - Individual plant variation (plant no.) dominates
+
+4. For real-time predictions on RPi:
+   - Load models once at startup
+   - Reuse loaded models for each prediction
+   - Avoid reloading .joblib files repeatedly
+
+======================================================================
+                    END OF DOCUMENTATION
+======================================================================
